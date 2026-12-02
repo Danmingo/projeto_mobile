@@ -11,9 +11,8 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final estatisticas = EstatisticasBiblioteca.de(
-      FilmeScope.of(context).filmes,
-    );
+    final service = FilmeScope.of(context);
+    final estatisticas = EstatisticasBiblioteca.de(service.filmes);
     final nota = estatisticas.notaMedia;
 
     return Scaffold(
@@ -119,7 +118,18 @@ class ProfilePage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+          Card(
+            elevation: 0,
+            child: ListTile(
+              leading: const Icon(Icons.info_outline_rounded),
+              title: const Text('Sobre e créditos'),
+              subtitle: const Text('Fonte de dados e atribuição do TMDB'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _mostrarCreditos(context),
+            ),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _sair(context),
             style: OutlinedButton.styleFrom(
@@ -129,6 +139,49 @@ class ProfilePage extends StatelessWidget {
             ),
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Sair da conta'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _mostrarCreditos(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sobre o MoviePick'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.network(
+                'https://image.tmdb.org/t/p/original/'
+                'blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.png',
+                height: 64,
+                errorBuilder: (_, _, _) => const Text(
+                  'TMDB',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'This product uses the TMDB API but is not endorsed or '
+                'certified by TMDB.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'themoviedb.org',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fechar'),
           ),
         ],
       ),

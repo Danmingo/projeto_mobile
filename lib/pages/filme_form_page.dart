@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/filme.dart';
+import '../models/filme_api.dart';
 import '../services/filme_scope.dart';
 import '../theme/app_colors.dart';
 import '../utils/validadores_filme.dart';
 import '../widgets/mensagem.dart';
 import '../widgets/poster_filme.dart';
+import 'buscar_filme_api_page.dart';
 
 /// Formulário de filme: cadastra quando [filme] é `null`, edita caso contrário.
 ///
@@ -105,6 +107,35 @@ class _FilmeFormPageState extends State<FilmeFormPage> {
     );
   }
 
+  Future<void> _buscarNaInternet() async {
+    final detalhes = await Navigator.of(context).push<FilmeApiDetalhes>(
+      MaterialPageRoute<FilmeApiDetalhes>(
+        builder: (_) => const BuscarFilmeApiPage(),
+      ),
+    );
+    if (detalhes == null || !mounted) return;
+
+    setState(() {
+      _titulo.text = detalhes.titulo;
+      if (detalhes.genero != null) _genero = detalhes.genero;
+      if (detalhes.ano != null) _ano.text = detalhes.ano.toString();
+      if (detalhes.duracao != null) {
+        _duracao.text = detalhes.duracao.toString();
+      }
+      if (detalhes.nota != null) {
+        _nota.text = detalhes.nota!.toStringAsFixed(1);
+      }
+      if (detalhes.sinopse != null && detalhes.sinopse!.isNotEmpty) {
+        _sinopse.text = detalhes.sinopse!;
+      }
+      if (detalhes.poster != null) _poster = detalhes.poster;
+    });
+    mostrarMensagem(
+      ScaffoldMessenger.of(context),
+      'Dados importados. Confira e complete a classificação indicativa.',
+    );
+  }
+
   Future<void> _salvar() async {
     final messenger = ScaffoldMessenger.of(context);
     if (!_formKey.currentState!.validate()) {
@@ -173,6 +204,12 @@ class _FilmeFormPageState extends State<FilmeFormPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
             children: [
+              OutlinedButton.icon(
+                onPressed: _salvando ? null : _buscarNaInternet,
+                icon: const Icon(Icons.cloud_download_outlined),
+                label: const Text('Buscar dados no TMDB'),
+              ),
+              const SizedBox(height: 12),
               _SeletorPoster(
                 poster: _poster,
                 onEscolher: _escolherPoster,
