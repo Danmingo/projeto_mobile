@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>O MoviePick usa a câmera para fotografar o pôster do filme.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>O MoviePick usa o movimento do celular para sortear um filme quando você o chacoalha.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>O MoviePick acessa suas fotos para você escolher o pôster do filme.</string>
 	<key>CFBundleDisplayName</key>

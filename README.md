@@ -31,6 +31,7 @@ Aplicativo mobile para organizar, cadastrar, consultar e sortear filmes. O proje
 - Classificação indicativa brasileira precisa ser conferida e selecionada manualmente no formulário, pois as classificações internacionais do TMDB não são equivalentes diretas à ClassInd.
 - Câmera e galeria para escolher ou fotografar pôsteres.
 - Sorteio de filmes com filtros, detalhes e estatísticas da biblioteca do usuário.
+- Sorteio ao chacoalhar o celular, usando o acelerômetro, com vibração para confirmar.
 
 ## API externa: TMDB — The Movie Database
 
@@ -136,6 +137,14 @@ flutter test
 2. Escolha **Tirar foto** para usar a câmera ou **Escolher da galeria** para selecionar uma imagem.
 3. Salve o filme e confira se o pôster permanece após fechar e reabrir o aplicativo.
 
+### Chacoalhar para sortear
+
+1. Entre na aba **Sortear** e, se quiser, escolha os filtros.
+2. Chacoalhe o celular: ele vibra e mostra um filme sorteado, como no botão **Sortear filme**.
+3. Na tela do resultado, chacoalhe de novo para sortear outro.
+
+No emulador do Android Studio, use **Extended controls (⋮) → Virtual sensors** para simular o movimento.
+
 ## Estrutura principal
 
 - `lib/pages/`: telas, formulários e navegação.
@@ -147,6 +156,8 @@ flutter test
 - `lib/services/api_config.dart`: leitura do token informado por `--dart-define`.
 - `lib/services/tmdb_api_service.dart`: integração HTTP com o TMDB.
 - `lib/pages/buscar_filme_api_page.dart`: interface de busca, filmes em alta e seleção.
+- `lib/utils/detector_chacoalho.dart`: regra que reconhece o chacoalho nas leituras do acelerômetro.
+- `lib/widgets/ao_chacoalhar.dart`: liga o acelerômetro só enquanto a tela está aberta.
 - `test/`: testes unitários, de integração e de widgets.
 
 ## Particularidades e limitações conhecidas
@@ -154,6 +165,7 @@ flutter test
 - O SQLite é local ao aparelho. Não existe sincronização entre dispositivos; contas diferentes no mesmo aparelho compartilham o catálogo local.
 - Os filmes de exemplo e os registros antigos sem proprietário associado ficam disponíveis somente para leitura quanto aos dados do filme. Novos filmes recebem o ID da conta que os cadastrou. Cada conta mantém seus próprios status de assistido e Minha Lista. Na migração de uma base da Parte 2 sem proprietário, os status antigos não podem ser atribuídos com segurança a uma conta e começam desmarcados para cada usuário.
 - A versão web usa armazenamento em memória; os dados não permanecem após recarregar a página.
+- Chacoalhar para sortear funciona só em celulares com acelerômetro. Nos demais aparelhos, use o botão.
 - A sessão não é persistida: após reiniciar o aplicativo é necessário fazer login novamente.
 - Não há recuperação de senha: as contas ficam só no aparelho, sem e-mail de verificação.
 - A classificação indicativa brasileira deve ser selecionada pelo usuário após importar os dados do TMDB.

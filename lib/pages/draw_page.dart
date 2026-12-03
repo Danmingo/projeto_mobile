@@ -6,6 +6,7 @@ import '../models/filme.dart';
 import '../services/filme_scope.dart';
 import '../theme/app_colors.dart';
 import '../utils/sorteio.dart';
+import '../widgets/ao_chacoalhar.dart';
 import '../widgets/mensagem.dart';
 import 'resultado_sorteio_page.dart';
 
@@ -74,164 +75,169 @@ class _DrawPageState extends State<DrawPage> {
     final service = FilmeScope.of(context);
     final candidatos = _criterios.filtrar(service.filmes).length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Sortear filme',
-          style: TextStyle(fontWeight: FontWeight.bold),
+    return AoChacoalhar(
+      // Sem filmes, a tela nem tem o formulário do sorteio.
+      acao: service.filmes.isEmpty ? null : _sortear,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Sortear filme',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: AppColors.fundo,
+          scrolledUnderElevation: 0,
+          actions: [
+            if (service.filmes.isNotEmpty)
+              TextButton(
+                onPressed: _limparFiltros,
+                child: const Text('Limpar filtros'),
+              ),
+          ],
         ),
-        backgroundColor: AppColors.fundo,
-        scrolledUnderElevation: 0,
-        actions: [
-          if (service.filmes.isNotEmpty)
-            TextButton(
-              onPressed: _limparFiltros,
-              child: const Text('Limpar filtros'),
-            ),
-        ],
-      ),
-      body: service.filmes.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Cadastre pelo menos um filme para realizar o sorteio.',
-                  textAlign: TextAlign.center,
+        body: service.filmes.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'Cadastre pelo menos um filme para realizar o sorteio.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
-            )
-          : Form(
-              key: _formKey,
-              autovalidateMode: _autovalidar,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                children: [
-                  const _Titulo(
-                    'Gêneros',
-                    dica: 'Nenhum selecionado = todos os gêneros',
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final genero in generos)
-                        FilterChip(
-                          label: Text(genero),
-                          selected: _generos.contains(genero),
-                          onSelected: (marcado) => setState(() {
-                            marcado
-                                ? _generos.add(genero)
-                                : _generos.remove(genero);
-                          }),
-                          selectedColor: AppColors.roxoClaro,
-                          checkmarkColor: AppColors.roxo,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const _Titulo('Duração máxima'),
-                  TextFormField(
-                    key: const ValueKey('campo-duracao-maxima'),
-                    controller: _duracao,
-                    validator: validarDuracaoMaxima,
-                    onChanged: (_) => setState(() {}),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _decoracao(
-                      dica: 'Ex.: 120 (vazio = sem limite)',
-                      sufixo: 'min',
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _Titulo(
-                    'Nota mínima',
-                    dica: _notaMinima == 0
-                        ? 'Qualquer nota'
-                        : '${_formatarNota(_notaMinima)} ou mais',
-                  ),
-                  Slider(
-                    key: const ValueKey('campo-nota-minima'),
-                    value: _notaMinima,
-                    max: 10,
-                    divisions: 20,
-                    label: _formatarNota(_notaMinima),
-                    onChanged: (valor) => setState(() => _notaMinima = valor),
-                  ),
-                  const SizedBox(height: 12),
-                  const _Titulo('Classificação indicativa'),
-                  DropdownButtonFormField<String?>(
-                    key: const ValueKey('campo-classificacao-maxima'),
-                    initialValue: _classificacaoMaxima,
-                    onChanged: (valor) =>
-                        setState(() => _classificacaoMaxima = valor),
-                    decoration: _decoracao(),
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('Qualquer classificação'),
-                      ),
-                      for (final classificacao in classificacoes)
-                        DropdownMenuItem(
-                          value: classificacao,
-                          child: Text(
-                            classificacao == 'Livre'
-                                ? 'Somente Livre'
-                                : 'Até $classificacao anos',
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    key: const ValueKey('campo-incluir-assistidos'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Incluir filmes já assistidos'),
-                    value: _incluirAssistidos,
-                    onChanged: (valor) =>
-                        setState(() => _incluirAssistidos = valor),
-                  ),
-                  SwitchListTile(
-                    key: const ValueKey('campo-somente-minha-lista'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Somente filmes da Minha Lista'),
-                    value: _somenteMinhaLista,
-                    onChanged: (valor) =>
-                        setState(() => _somenteMinhaLista = valor),
-                  ),
-                ],
-              ),
-            ),
-      bottomNavigationBar: service.filmes.isEmpty
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                // O contador fica fixo junto do botão para o usuário ver o
-                // efeito dos filtros sem precisar rolar a tela.
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+              )
+            : Form(
+                key: _formKey,
+                autovalidateMode: _autovalidar,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
-                    _ContadorCandidatos(candidatos),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: _sortear,
-                        icon: const Icon(Icons.casino_outlined),
-                        label: const Text('Sortear filme'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.roxo,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                    const _Titulo(
+                      'Gêneros',
+                      dica: 'Nenhum selecionado = todos os gêneros',
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final genero in generos)
+                          FilterChip(
+                            label: Text(genero),
+                            selected: _generos.contains(genero),
+                            onSelected: (marcado) => setState(() {
+                              marcado
+                                  ? _generos.add(genero)
+                                  : _generos.remove(genero);
+                            }),
+                            selectedColor: AppColors.roxoClaro,
+                            checkmarkColor: AppColors.roxo,
                           ),
-                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const _Titulo('Duração máxima'),
+                    TextFormField(
+                      key: const ValueKey('campo-duracao-maxima'),
+                      controller: _duracao,
+                      validator: validarDuracaoMaxima,
+                      onChanged: (_) => setState(() {}),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _decoracao(
+                        dica: 'Ex.: 120 (vazio = sem limite)',
+                        sufixo: 'min',
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    _Titulo(
+                      'Nota mínima',
+                      dica: _notaMinima == 0
+                          ? 'Qualquer nota'
+                          : '${_formatarNota(_notaMinima)} ou mais',
+                    ),
+                    Slider(
+                      key: const ValueKey('campo-nota-minima'),
+                      value: _notaMinima,
+                      max: 10,
+                      divisions: 20,
+                      label: _formatarNota(_notaMinima),
+                      onChanged: (valor) => setState(() => _notaMinima = valor),
+                    ),
+                    const SizedBox(height: 12),
+                    const _Titulo('Classificação indicativa'),
+                    DropdownButtonFormField<String?>(
+                      key: const ValueKey('campo-classificacao-maxima'),
+                      initialValue: _classificacaoMaxima,
+                      onChanged: (valor) =>
+                          setState(() => _classificacaoMaxima = valor),
+                      decoration: _decoracao(),
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('Qualquer classificação'),
+                        ),
+                        for (final classificacao in classificacoes)
+                          DropdownMenuItem(
+                            value: classificacao,
+                            child: Text(
+                              classificacao == 'Livre'
+                                  ? 'Somente Livre'
+                                  : 'Até $classificacao anos',
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      key: const ValueKey('campo-incluir-assistidos'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Incluir filmes já assistidos'),
+                      value: _incluirAssistidos,
+                      onChanged: (valor) =>
+                          setState(() => _incluirAssistidos = valor),
+                    ),
+                    SwitchListTile(
+                      key: const ValueKey('campo-somente-minha-lista'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Somente filmes da Minha Lista'),
+                      value: _somenteMinhaLista,
+                      onChanged: (valor) =>
+                          setState(() => _somenteMinhaLista = valor),
                     ),
                   ],
                 ),
               ),
-            ),
+        bottomNavigationBar: service.filmes.isEmpty
+            ? null
+            : SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  // O contador fica fixo junto do botão para o usuário ver o
+                  // efeito dos filtros sem precisar rolar a tela.
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ContadorCandidatos(candidatos),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: FilledButton.icon(
+                          onPressed: _sortear,
+                          icon: const Icon(Icons.casino_outlined),
+                          label: const Text('Sortear filme'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.roxo,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const DicaChacoalhar('Ou chacoalhe o celular'),
+                    ],
+                  ),
+                ),
+              ),
+      ),
     );
   }
 

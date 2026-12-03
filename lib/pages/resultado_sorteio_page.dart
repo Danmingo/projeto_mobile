@@ -6,6 +6,7 @@ import '../services/filme_scope.dart';
 import '../theme/app_colors.dart';
 import '../utils/sorteio.dart';
 import '../widgets/acoes_filme.dart';
+import '../widgets/ao_chacoalhar.dart';
 import '../widgets/info_filme.dart';
 import '../widgets/mensagem.dart';
 import '../widgets/poster_filme.dart';
@@ -84,135 +85,141 @@ class _ResultadoSorteioPageState extends State<ResultadoSorteioPage> {
     final filme = _filme;
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Filme sorteado'),
-        backgroundColor: AppColors.roxo,
-        foregroundColor: Colors.white,
-        scrolledUnderElevation: 0,
-      ),
-      body: ListView(
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-            decoration: const BoxDecoration(
-              color: AppColors.roxo,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+    return AoChacoalhar(
+      acao: _sortearNovamente,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Filme sorteado'),
+          backgroundColor: AppColors.roxo,
+          foregroundColor: Colors.white,
+          scrolledUnderElevation: 0,
+        ),
+        body: ListView(
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+              decoration: const BoxDecoration(
+                color: AppColors.roxo,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
+              ),
+              // Troca com animação a cada novo sorteio.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Column(
+                  key: ValueKey(filme.id),
+                  children: [
+                    PosterFilme(
+                      poster: filme.poster,
+                      largura: 170,
+                      altura: 245,
+                      raio: 18,
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      filme.titulo,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${filme.ano} • ${filme.genero} • '
+                      '${filme.duracaoFormatada}',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 14),
+                    NotaFilme(filme.nota),
+                  ],
+                ),
+              ),
             ),
-            // Troca com animação a cada novo sorteio.
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               child: Column(
-                key: ValueKey(filme.id),
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PosterFilme(
-                    poster: filme.poster,
-                    largura: 170,
-                    altura: 245,
-                    raio: 18,
+                  EtiquetaFilme(
+                    icone: Icons.shield_outlined,
+                    texto: filme.classificacaoFormatada,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   Text(
-                    filme.titulo,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
+                    'Sinopse',
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: AppColors.texto,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
-                    '${filme.ano} • ${filme.genero} • '
-                    '${filme.duracaoFormatada}',
-                    style: const TextStyle(color: Colors.white70),
+                    filme.sinopse.isEmpty
+                        ? 'Nenhuma sinopse cadastrada.'
+                        : filme.sinopse,
+                    style: TextStyle(color: Colors.grey.shade700, height: 1.45),
                   ),
-                  const SizedBox(height: 14),
-                  NotaFilme(filme.nota),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                EtiquetaFilme(
-                  icone: Icons.shield_outlined,
-                  texto: filme.classificacaoFormatada,
+                Row(
+                  children: [
+                    Expanded(
+                      child: _BotaoStatus(
+                        ativo: filme.naMinhaLista,
+                        iconeAtivo: Icons.bookmark_rounded,
+                        iconeInativo: Icons.bookmark_add_outlined,
+                        textoAtivo: 'Na lista',
+                        textoInativo: 'Minha Lista',
+                        onPressed: atual == null
+                            ? null
+                            : () => alternarMinhaLista(context, filme),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _BotaoStatus(
+                        ativo: filme.assistido,
+                        iconeAtivo: Icons.check_circle_rounded,
+                        iconeInativo: Icons.check_circle_outline_rounded,
+                        textoAtivo: 'Assistido',
+                        textoInativo: 'Já assisti',
+                        onPressed: atual == null
+                            ? null
+                            : () => alternarAssistido(context, filme),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  'Sinopse',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.texto,
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: _sortearNovamente,
+                    icon: const Icon(Icons.casino_outlined),
+                    label: const Text('Sortear novamente'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.roxo,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  filme.sinopse.isEmpty
-                      ? 'Nenhuma sinopse cadastrada.'
-                      : filme.sinopse,
-                  style: TextStyle(color: Colors.grey.shade700, height: 1.45),
-                ),
+                const DicaChacoalhar('Ou chacoalhe para sortear outro'),
               ],
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: _BotaoStatus(
-                      ativo: filme.naMinhaLista,
-                      iconeAtivo: Icons.bookmark_rounded,
-                      iconeInativo: Icons.bookmark_add_outlined,
-                      textoAtivo: 'Na lista',
-                      textoInativo: 'Minha Lista',
-                      onPressed: atual == null
-                          ? null
-                          : () => alternarMinhaLista(context, filme),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _BotaoStatus(
-                      ativo: filme.assistido,
-                      iconeAtivo: Icons.check_circle_rounded,
-                      iconeInativo: Icons.check_circle_outline_rounded,
-                      textoAtivo: 'Assistido',
-                      textoInativo: 'Já assisti',
-                      onPressed: atual == null
-                          ? null
-                          : () => alternarAssistido(context, filme),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: FilledButton.icon(
-                  onPressed: _sortearNovamente,
-                  icon: const Icon(Icons.casino_outlined),
-                  label: const Text('Sortear novamente'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.roxo,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),
