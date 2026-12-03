@@ -11,7 +11,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>O MoviePick acessa suas fotos para você escolher o pôster do filme.</string>
 	<key>CFBundleDisplayName</key>
-	<string>Projeto Mobile</string>
+	<string>MoviePick</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

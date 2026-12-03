@@ -2,13 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/login_page.dart';
-import 'services/auth_scope.dart';
-import 'services/auth_service.dart';
 import 'pages/main_page.dart';
 import 'pages/register_page.dart';
+import 'services/auth_scope.dart';
+import 'services/auth_service.dart';
 import 'services/filme_repository_sqlite.dart';
 import 'services/filme_scope.dart';
 import 'services/filme_service.dart';
+import 'theme/app_colors.dart';
 
 void main() {
   runApp(const MoviePickApp());
@@ -66,10 +67,10 @@ class _MoviePickAppState extends State<MoviePickApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF6C42C5),
+          seedColor: AppColors.roxo,
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF8F7FC),
+        scaffoldBackgroundColor: AppColors.fundo,
         useMaterial3: true,
       ),
       // Deixa o FilmeService acessível em todas as telas e diálogos.

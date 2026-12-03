@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:projeto_mobile/models/filme.dart';
+import 'package:projeto_mobile/services/auth_scope.dart';
 import 'package:projeto_mobile/services/auth_service.dart';
 import 'package:projeto_mobile/services/filme_repository.dart';
 import 'package:projeto_mobile/services/filme_scope.dart';
@@ -25,18 +26,23 @@ Future<void> abrirTela(
   FilmeService service,
   Widget tela,
 ) async {
+  final auth = AuthService(memory: true);
+  addTearDown(auth.dispose);
   await tester.pumpWidget(
-    FilmeScope(
-      service: service,
-      child: MaterialApp(
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => tela)),
-                child: const Text('abrir'),
+    AuthScope(
+      service: auth,
+      child: FilmeScope(
+        service: service,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => tela)),
+                  child: const Text('abrir'),
+                ),
               ),
             ),
           ),

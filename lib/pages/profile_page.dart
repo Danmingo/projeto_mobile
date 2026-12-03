@@ -11,6 +11,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final usuario = AuthScope.of(context).usuario;
     final service = FilmeScope.of(context);
     final estatisticas = EstatisticasBiblioteca.de(service.filmes);
     final nota = estatisticas.notaMedia;
@@ -33,12 +34,19 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Usuário',
+            // Fica sem usuário só durante a animação de saída da conta.
+            usuario?.nome ?? 'Usuário',
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.bold,
             ),
           ),
+          if (usuario != null)
+            Text(
+              usuario.email,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
           const SizedBox(height: 28),
           Text(
             'Sua biblioteca',
@@ -154,14 +162,10 @@ class ProfilePage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Image.network(
-                'https://image.tmdb.org/t/p/original/'
-                'blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.png',
-                height: 64,
-                errorBuilder: (_, _, _) => const Text(
-                  'TMDB',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
-                ),
+              Image.asset(
+                'assets/images/tmdb_logo.png',
+                height: 72,
+                semanticLabel: 'Logo do TMDB',
               ),
               const SizedBox(height: 12),
               const Text(

@@ -36,7 +36,6 @@ class _MainPageState extends State<MainPage> {
 
   @override
   Widget build(BuildContext context) {
-    const purple = Color(0xFF6C42C5);
     final filmeService = FilmeScope.of(context);
 
     if (filmeService.carregando) {
@@ -64,7 +63,7 @@ class _MainPageState extends State<MainPage> {
         currentIndex: _currentIndex,
         onTap: _goToPage,
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: purple,
+        selectedItemColor: AppColors.roxo,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_scope.dart';
 import '../services/filme_scope.dart';
+import '../theme/app_colors.dart';
 import 'detalhes_filme_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -13,7 +14,6 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const purple = Color(0xFF6C42C5);
     final service = FilmeScope.of(context);
     final filmes = service.filmes;
     final recentes = filmes.reversed.take(3).toList();
@@ -30,7 +30,7 @@ class HomePage extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
                 decoration: const BoxDecoration(
-                  color: purple,
+                  color: AppColors.roxo,
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(28),
                   ),
@@ -38,23 +38,12 @@ class HomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Olá, ${AuthScope.of(context).usuario?.nome ?? 'Usuário'}! 👋',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {},
-                          color: Colors.white,
-                          icon: const Icon(Icons.notifications_none_rounded),
-                        ),
-                      ],
+                    Text(
+                      'Olá, ${AuthScope.of(context).usuario?.nome ?? 'Usuário'}! 👋',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
@@ -65,7 +54,7 @@ class HomePage extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF8764D3),
+                        color: AppColors.roxoMedio,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -251,7 +240,7 @@ class _MovieTile extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFFE9E1FA),
+          backgroundColor: AppColors.roxoClaro,
           child: Icon(
             watched ? Icons.check_rounded : Icons.movie_outlined,
             color: Theme.of(context).colorScheme.primary,

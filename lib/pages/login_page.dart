@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_scope.dart';
 import '../services/auth_service.dart';
 import '../services/filme_scope.dart';
+import '../theme/app_colors.dart';
 import '../widgets/mensagem.dart';
 
 class LoginPage extends StatefulWidget {
@@ -76,7 +77,7 @@ class _LoginPageState extends State<LoginPage> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF25213B),
+                  color: AppColors.texto,
                 ),
               ),
               const SizedBox(height: 8),
@@ -119,20 +120,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Recuperação de senha será implementada posteriormente.',
-                      ),
-                    ),
-                  ),
-                  child: const Text('Esqueceu sua senha?'),
-                ),
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 32),
               SizedBox(
                 height: 52,
                 child: ElevatedButton(
@@ -188,7 +176,7 @@ class _FieldLabel extends StatelessWidget {
       text,
       style: const TextStyle(
         fontWeight: FontWeight.w600,
-        color: Color(0xFF25213B),
+        color: AppColors.texto,
       ),
     );
   }

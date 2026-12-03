@@ -57,6 +57,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('mostra o nome e o e-mail da conta', (tester) async {
+    await abrirPerfilPeloApp(tester);
+
+    expect(find.text('Usuário'), findsOneWidget);
+    expect(find.text('teste@moviepick.local'), findsOneWidget);
+  });
+
   testWidgets('sair pede confirmação e volta ao login', (tester) async {
     await abrirPerfilPeloApp(tester);
     expect(find.text('Sair da conta?'), findsOneWidget);
@@ -78,5 +85,19 @@ void main() {
 
     expect(find.text('Sair da conta?'), findsNothing);
     expect(find.text('Sua biblioteca'), findsOneWidget);
+  });
+
+  testWidgets('os créditos mostram o logo e o aviso do TMDB', (tester) async {
+    usarTelaGrande(tester);
+    await abrirTela(tester, FilmeService.emMemoria(), const ProfilePage());
+
+    await tester.tap(find.text('Sobre e créditos'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Logo do TMDB'), findsOneWidget);
+    expect(
+      find.textContaining('not endorsed or certified by TMDB'),
+      findsOneWidget,
+    );
   });
 }

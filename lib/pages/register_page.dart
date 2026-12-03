@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_scope.dart';
 import '../services/auth_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/mensagem.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -37,17 +40,29 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _loading = true);
     try {
       await AuthScope.ler(context).cadastrar(
-        _nameController.text, _emailController.text, _passwordController.text);
+        _nameController.text,
+        _emailController.text,
+        _passwordController.text,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Conta criada! Entre com seu e-mail e senha.')));
+        const SnackBar(
+          content: Text('Conta criada! Entre com seu e-mail e senha.'),
+        ),
+      );
       Navigator.pop(context);
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) {
+        mostrarMensagem(ScaffoldMessenger.of(context), e.message, erro: true);
+      }
     } catch (_) {
-      // ignore: curly_braces_in_flow_control_structures
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Erro ao cadastrar. Tente novamente.')));
+      if (mounted) {
+        mostrarMensagem(
+          ScaffoldMessenger.of(context),
+          'Erro ao cadastrar. Tente novamente.',
+          erro: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -78,7 +93,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF25213B),
+                    color: AppColors.texto,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -101,7 +116,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   key: const Key('register-email'),
                   controller: _emailController,
                   validator: (value) {
-                    if (value == null || !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())) {
+                    if (value == null ||
+                        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                            .hasMatch(value.trim())) {
                       return 'Informe um e-mail válido.';
                     }
                     return null;
@@ -114,7 +131,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   key: const Key('register-password'),
                   controller: _passwordController,
                   validator: (value) => value == null || value.length < 8
-                      ? 'Use pelo menos 8 caracteres.' : null,
+                      ? 'Use pelo menos 8 caracteres.'
+                      : null,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Senha'),
                 ),
@@ -140,7 +158,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   height: 52,
                   child: ElevatedButton(
                     onPressed: _loading ? null : _register,
-                    child: _loading ? const CircularProgressIndicator()
+                    child: _loading
+                        ? const CircularProgressIndicator()
                         : const Text('Cadastrar'),
                   ),
                 ),

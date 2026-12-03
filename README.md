@@ -155,7 +155,7 @@ flutter test
 - Os filmes de exemplo e os registros antigos sem proprietário associado ficam disponíveis somente para leitura quanto aos dados do filme. Novos filmes recebem o ID da conta que os cadastrou. Cada conta mantém seus próprios status de assistido e Minha Lista. Na migração de uma base da Parte 2 sem proprietário, os status antigos não podem ser atribuídos com segurança a uma conta e começam desmarcados para cada usuário.
 - A versão web usa armazenamento em memória; os dados não permanecem após recarregar a página.
 - A sessão não é persistida: após reiniciar o aplicativo é necessário fazer login novamente.
-- A recuperação de senha ainda não está implementada.
+- Não há recuperação de senha: as contas ficam só no aparelho, sem e-mail de verificação.
 - A classificação indicativa brasileira deve ser selecionada pelo usuário após importar os dados do TMDB.
 - A busca online depende de conexão e de um token válido. Limites e disponibilidade são definidos pelo TMDB.
 - O token passado por `--dart-define` fica incorporado ao binário do aplicativo; não usar essa estratégia como armazenamento seguro em produção.
