@@ -12,9 +12,9 @@ Aplicativo mobile para organizar, cadastrar, consultar e sortear filmes. O proje
 
 | Integrante | Atividades desenvolvidas |
 |---|---|
-| Daniel Moreira Cesar de Souza Mingolelli | Interface de busca online, importação dos dados para o formulário e créditos do TMDB. |
-| Emanuel Caetano Chemin Goulart | Serviço HTTP do TMDB (busca, filmes em alta e detalhes), modelos de resposta e testes da integração. |
-| Pedro Rosim Sunfeld Giordano | Propriedade dos filmes, permissões, migração SQLite, status por usuário e testes/documentação. |
+| Daniel Moreira Cesar de Souza Mingolelli | **Parte 1:** telas de login, cadastro e Início e navegação por abas. **Parte 3:** tela de busca no TMDB, importação dos dados para o formulário, créditos do TMDB, identidade visual (nome, ícone e splash) e dados da conta no Perfil. |
+| Emanuel Caetano Chemin Goulart | **Parte 1:** sorteador com filtros, tela de resultado e sorteio da Minha Lista. **Parte 2:** câmera e galeria, autenticação local, logout e estatísticas do Perfil. **Parte 3:** serviço HTTP do TMDB (busca, filmes em alta e detalhes), modelos de resposta, testes da integração e sorteio ao chacoalhar o celular. |
+| Pedro Rosim Sunfeld Giordano | **Parte 1:** CRUD de filmes com validações, busca e filtro por gênero, Minha Lista e filmes assistidos. **Parte 2:** persistência dos filmes em SQLite. **Parte 3:** permissões por criador do filme, migração do banco para a versão 3, status por usuário, testes e documentação. |
 
 ## Funcionalidades
 
@@ -73,7 +73,7 @@ Se o token não for informado, a tela de busca exibirá instruções de configur
 ## Requisitos
 
 - Flutter 3.47 ou mais recente, com Dart 3.13 ou mais recente. Testado com Flutter 3.47.6.
-- Android SDK e um emulador ou aparelho físico com depuração USB habilitada. Testado no Android 16 (API 36).
+- Android SDK e um emulador ou aparelho físico com depuração USB habilitada. Testado em emulador com Android 16 (API 36) e em um Galaxy S24 FE com Android 17.
 - VS Code com extensões Flutter/Dart ou Android Studio.
 - Internet para as consultas ao TMDB e para baixar as dependências.
 - API Read Access Token do TMDB para testar a busca online. O restante do app continua funcionando sem ele.
