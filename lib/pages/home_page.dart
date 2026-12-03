@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/filme_scope.dart';
 import '../services/auth_scope.dart';
+import '../services/filme_scope.dart';
 import 'detalhes_filme_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -14,7 +14,8 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     const purple = Color(0xFF6C42C5);
-    final filmes = FilmeScope.of(context).filmes;
+    final service = FilmeScope.of(context);
+    final filmes = service.filmes;
     final recentes = filmes.reversed.take(3).toList();
     final watchlistCount = filmes.where((f) => f.naMinhaLista).length;
     final watchedCount = filmes.where((f) => f.assistido).length;

@@ -12,7 +12,8 @@ class WatchlistPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final watchlist = FilmeScope.of(context).filmes
+    final service = FilmeScope.of(context);
+    final watchlist = service.filmes
         .where((filme) => filme.naMinhaLista)
         .toList();
 

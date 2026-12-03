@@ -45,13 +45,14 @@ class _MeusFilmesPageState extends State<MeusFilmesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final todos = FilmeScope.of(context).filmes;
+    final service = FilmeScope.of(context);
+    final todos = service.filmes;
     final filmes = _filtrar(todos);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Meus Filmes',
+          'Catálogo de filmes',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: AppColors.fundo,
@@ -129,6 +130,7 @@ class _MeusFilmesPageState extends State<MeusFilmesPage> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, i) => _ItemFilme(
                       filme: filmes[i],
+                      podeGerenciar: service.pertenceAoUsuario(filmes[i]),
                       onAbrir: () =>
                           _abrir(DetalhesFilmePage(filme: filmes[i])),
                       onAcao: (acao) => _executar(acao, filmes[i]),
@@ -159,11 +161,13 @@ enum _Acao { minhaLista, assistido, editar, excluir }
 class _ItemFilme extends StatelessWidget {
   const _ItemFilme({
     required this.filme,
+    required this.podeGerenciar,
     required this.onAbrir,
     required this.onAcao,
   });
 
   final Filme filme;
+  final bool podeGerenciar;
   final VoidCallback onAbrir;
   final ValueChanged<_Acao> onAcao;
 
@@ -264,19 +268,33 @@ class _ItemFilme extends StatelessWidget {
                               : 'Marcar como assistido',
                         ),
                       ),
-                      const PopupMenuItem(
-                        value: _Acao.editar,
-                        child: Text('Editar'),
-                      ),
-                      const PopupMenuItem(
-                        value: _Acao.excluir,
-                        child: Text(
-                          'Excluir',
-                          style: TextStyle(color: AppColors.perigo),
+                      if (podeGerenciar) ...[
+                        const PopupMenuItem(
+                          value: _Acao.editar,
+                          child: Text('Editar'),
                         ),
-                      ),
+                        const PopupMenuItem(
+                          value: _Acao.excluir,
+                          child: Text(
+                            'Excluir',
+                            style: TextStyle(color: AppColors.perigo),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
+                  if (!podeGerenciar)
+                    const Tooltip(
+                      message: 'Filme compartilhado: edição e exclusão restritas ao criador',
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 4),
+                        child: Icon(
+                          Icons.lock_outline,
+                          color: Colors.grey,
+                          size: 16,
+                        ),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.only(right: 14),
                     child: Row(

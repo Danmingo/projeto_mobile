@@ -47,18 +47,24 @@ class AuthService extends ChangeNotifier {
   Future<Database> _abrir() async {
     if (_database != null) return _database!;
     final factory = _factory ?? databaseFactory;
-    final path = _databasePath ??
+    final path =
+        _databasePath ??
         join(await factory.getDatabasesPath(), 'moviepick_usuarios.db');
-    _database = await factory.openDatabase(path,
-        options: OpenDatabaseOptions(version: 1, onCreate: (db, _) async {
-      await db.execute("""CREATE TABLE usuarios (
+    _database = await factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute("""CREATE TABLE usuarios (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nome TEXT NOT NULL,
         email TEXT NOT NULL UNIQUE,
         salt TEXT NOT NULL,
         senha_hash TEXT NOT NULL
       )""");
-    }));
+        },
+      ),
+    );
     return _database!;
   }
 
@@ -89,46 +95,49 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  Future<Usuario> cadastrar(String nome, String email, String senha) =>
-      _executar(() async {
-        final nomeLimpo = nome.trim();
-        final emailLimpo = _normalizar(email);
-        if (nomeLimpo.length < 2) {
-          throw const AuthException('Informe um nome com pelo menos 2 caracteres.');
+  Future<Usuario> cadastrar(
+    String nome,
+    String email,
+    String senha,
+  ) => _executar(() async {
+    final nomeLimpo = nome.trim();
+    final emailLimpo = _normalizar(email);
+    if (nomeLimpo.length < 2) {
+      throw const AuthException('Informe um nome com pelo menos 2 caracteres.');
+    }
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(emailLimpo)) {
+      throw const AuthException('Informe um e-mail válido.');
+    }
+    if (senha.length < 8) {
+      throw const AuthException('A senha deve ter pelo menos 8 caracteres.');
+    }
+    final salt = _novoSalt();
+    final linha = <String, Object?>{
+      'nome': nomeLimpo,
+      'email': emailLimpo,
+      'salt': base64Encode(salt),
+      'senha_hash': await _hash(senha, salt),
+    };
+    int id;
+    if (_memory) {
+      if (_contasMemoria.containsKey(emailLimpo)) {
+        throw const AuthException('Este e-mail já está cadastrado.');
+      }
+      id = _contasMemoria.length + 1;
+      _contasMemoria[emailLimpo] = {...linha, 'id': id};
+    } else {
+      try {
+        id = await (await _abrir()).insert('usuarios', linha);
+      } on DatabaseException catch (e) {
+        if (e.isUniqueConstraintError()) {
+          throw const AuthException('Este e-mail já está cadastrado.');
         }
-        if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(emailLimpo)) {
-          throw const AuthException('Informe um e-mail válido.');
-        }
-        if (senha.length < 8) {
-          throw const AuthException('A senha deve ter pelo menos 8 caracteres.');
-        }
-        final salt = _novoSalt();
-        final linha = <String, Object?>{
-          'nome': nomeLimpo,
-          'email': emailLimpo,
-          'salt': base64Encode(salt),
-          'senha_hash': await _hash(senha, salt),
-        };
-        int id;
-        if (_memory) {
-          if (_contasMemoria.containsKey(emailLimpo)) {
-            throw const AuthException('Este e-mail já está cadastrado.');
-          }
-          id = _contasMemoria.length + 1;
-          _contasMemoria[emailLimpo] = {...linha, 'id': id};
-        } else {
-          try {
-            id = await (await _abrir()).insert('usuarios', linha);
-          } on DatabaseException catch (e) {
-            if (e.isUniqueConstraintError()) {
-              throw const AuthException('Este e-mail já está cadastrado.');
-            }
-            rethrow;
-          }
-        }
-        // O cadastro cria uma conta, mas requer login explícito.
-        return Usuario(id: id, nome: nomeLimpo, email: emailLimpo);
-      });
+        rethrow;
+      }
+    }
+    // O cadastro cria uma conta, mas requer login explícito.
+    return Usuario(id: id, nome: nomeLimpo, email: emailLimpo);
+  });
 
   Future<Usuario> entrar(String email, String senha) => _executar(() async {
     final emailLimpo = _normalizar(email);
@@ -139,8 +148,12 @@ class AuthService extends ChangeNotifier {
     if (_memory) {
       linha = _contasMemoria[emailLimpo];
     } else {
-      final linhas = await (await _abrir()).query('usuarios',
-          where: 'email = ?', whereArgs: [emailLimpo], limit: 1);
+      final linhas = await (await _abrir()).query(
+        'usuarios',
+        where: 'email = ?',
+        whereArgs: [emailLimpo],
+        limit: 1,
+      );
       if (linhas.isNotEmpty) linha = linhas.first;
     }
     if (linha == null) {

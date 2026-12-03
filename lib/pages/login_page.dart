@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_scope.dart';
 import '../services/auth_service.dart';
+import '../services/filme_scope.dart';
+import '../widgets/mensagem.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -26,15 +29,24 @@ class _LoginPageState extends State<LoginPage> {
     if (_loading) return;
     setState(() => _loading = true);
     try {
-      await AuthScope.ler(context).entrar(_emailController.text, _passwordController.text);
+      await AuthScope.ler(context)
+          .entrar(_emailController.text, _passwordController.text);
+      if (!mounted) return;
+      await FilmeScope.ler(context).carregar();
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
     } on AuthException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) {
+        mostrarMensagem(ScaffoldMessenger.of(context), e.message, erro: true);
+      }
     } catch (_) {
-      // ignore: curly_braces_in_flow_control_structures
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não foi possível realizar o login.')));
+      if (mounted) {
+        mostrarMensagem(
+          ScaffoldMessenger.of(context),
+          'Não foi possível realizar o login.',
+          erro: true,
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -134,7 +146,10 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   child: _loading
                       ? const CircularProgressIndicator()
-                      : const Text('Entrar', style: TextStyle(fontWeight: FontWeight.bold)),
+                      : const Text(
+                          'Entrar',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                 ),
               ),
               const SizedBox(height: 22),

@@ -27,13 +27,20 @@ class MoviePickApp extends StatefulWidget {
 
 class _MoviePickAppState extends State<MoviePickApp> {
   late final _authService = widget.authService ?? AuthService(memory: kIsWeb);
-  late final _filmeService = widget.filmeService ?? _criarFilmeService();
+  late final _filmeService =
+      widget.filmeService ?? _criarFilmeService(_authService);
 
   /// No celular os filmes ficam no SQLite. O sqflite não roda no navegador,
   /// então a versão web continua guardando só em memória.
-  static FilmeService _criarFilmeService() => kIsWeb
-      ? FilmeService.comExemplos()
-      : FilmeService(FilmeRepositorySqlite(iniciais: filmesDeExemplo));
+  static FilmeService _criarFilmeService(AuthService authService) => kIsWeb
+      ? FilmeService.comExemplos(
+          usuarioAtualId: () => authService.usuario?.id,
+          usuarioInicialId: null,
+        )
+      : FilmeService(
+          FilmeRepositorySqlite(iniciais: filmesDeExemplo),
+          usuarioAtualId: () => authService.usuario?.id,
+        );
 
   @override
   void initState() {

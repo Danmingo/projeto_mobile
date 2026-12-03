@@ -45,9 +45,12 @@ void main() {
   Future<void> abrirPerfilPeloApp(WidgetTester tester) async {
     usarTelaGrande(tester, largura: 800);
     await tester.pumpWidget(
-      MoviePickApp(filmeService: FilmeService.comExemplos(), authService: await authAutenticadoParaTeste()),
+      MoviePickApp(
+        filmeService: FilmeService.comExemplos(),
+        authService: await authAutenticadoParaTeste(),
+      ),
     );
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da conta'));

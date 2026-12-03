@@ -13,9 +13,14 @@ Future<void> _entrarCarregando(
   RepositorioControlado repositorio,
 ) async {
   usarTelaGrande(tester, largura: 800);
-  final service = FilmeService(repositorio);
+  final service = FilmeService(repositorio, usuarioAtualId: () => 1);
   unawaited(service.carregar());
-  await tester.pumpWidget(MoviePickApp(filmeService: service, authService: await authAutenticadoParaTeste()));
+  await tester.pumpWidget(
+    MoviePickApp(
+      filmeService: service,
+      authService: await authAutenticadoParaTeste(),
+    ),
+  );
   // O indicador gira para sempre: pumpAndSettle nunca terminaria.
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));

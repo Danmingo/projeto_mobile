@@ -31,7 +31,8 @@ class ResultadoSorteioPage extends StatefulWidget {
     String semCandidatos =
         'Nenhum filme atende aos critérios. Tente afrouxar os filtros.',
   }) async {
-    final candidatos = criterios.filtrar(FilmeScope.ler(context).filmes);
+    final service = FilmeScope.ler(context);
+    final candidatos = criterios.filtrar(service.filmes);
     final sorteado = sortearFilme(candidatos);
     if (sorteado == null) {
       mostrarMensagem(ScaffoldMessenger.of(context), semCandidatos, erro: true);
@@ -56,7 +57,8 @@ class _ResultadoSorteioPageState extends State<ResultadoSorteioPage> {
 
   void _sortearNovamente() {
     final messenger = ScaffoldMessenger.of(context);
-    final candidatos = widget.criterios.filtrar(FilmeScope.ler(context).filmes);
+    final service = FilmeScope.ler(context);
+    final candidatos = widget.criterios.filtrar(service.filmes);
     final novo = sortearFilme(candidatos, anteriorId: _filme.id);
 
     if (novo == null) {

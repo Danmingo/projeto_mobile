@@ -1,6 +1,6 @@
-# MoviePick — Projeto Flutter (Parte 2)
+# MoviePick — Projeto Flutter (Parte 3)
 
-Aplicativo mobile para **organizar, cadastrar e sortear filmes**, com persistência local de dados e **autenticação de usuários**.
+Aplicativo mobile para organizar, cadastrar, consultar e sortear filmes. O projeto utiliza autenticação local, persistência SQLite, integração com a API do TMDB e recursos nativos do aparelho.
 
 ## Integrantes
 
@@ -8,27 +8,76 @@ Aplicativo mobile para **organizar, cadastrar e sortear filmes**, com persistên
 - Emanuel Caetano Chemin Goulart
 - Pedro Rosim Sunfeld Giordano
 
-> **Antes da entrega:** cada integrante deve preencher suas atividades reais na seção "Contribuições da equipe"; não atribuir tarefas sem verificar o histórico de commits.
+## Atividades de cada integrante
+
+| Integrante | Atividades desenvolvidas |
+|---|---|
+| Daniel Moreira Cesar de Souza Mingolelli | Interface de busca online, importação dos dados para o formulário e créditos do TMDB. |
+| Emanuel Caetano Chemin Goulart | Serviço HTTP do TMDB (busca, filmes em alta e detalhes), modelos de resposta e testes da integração. |
+| Pedro Rosim Sunfeld Giordano | Propriedade dos filmes, permissões, migração SQLite, status por usuário e testes/documentação. |
 
 ## Funcionalidades
 
-- Cadastro de usuário com nome, e-mail e senha; e-mail único e validações.
-- Login que consulta usuário no SQLite e **não permite entrar com credenciais inválidas**.
-- Senhas **não são gravadas em texto puro**: PBKDF2-HMAC-SHA256 (120 mil iterações) e salt aleatório individual.
-- Sessão em memória enquanto o aplicativo está aberto, logout com confirmação e proteção da rota `/home`.
-- Filmes persistidos em SQLite (inclusão, consulta, edição, exclusão, assistidos e lista de interesse).
-- Sorteio de filmes, filtros e detalhes.
-- Perfil com estatísticas de filmes e progresso da biblioteca.
-- Câmera e galeria para pôsteres via `image_picker`.
+- Cadastro de usuário com nome, e-mail e senha, validação de campos e e-mail único.
+- Login local com senha derivada por PBKDF2-HMAC-SHA256 e salt aleatório individual.
+- Sessão em memória e logout com proteção da rota principal.
+- Catálogo de filmes compartilhado entre as contas cadastradas no mesmo aparelho.
+- Cada filme novo registra o identificador do usuário que o cadastrou.
+- Todos os usuários autenticados podem consultar o catálogo; somente o autor pode editar ou excluir os dados do filme.
+- Os status **Assistido** e **Minha Lista** são pessoais e ficam separados por conta, inclusive para filmes cadastrados por outros usuários.
+- Migração SQLite da versão 1/2 para a versão 3, preservando os registros já existentes e separando os status por usuário.
+- Busca de filmes e lista dos filmes em alta na semana no **TMDB**, com importação de dados para o formulário de cadastro.
+- Importação de título, ano, gênero, duração, nota, sinopse e pôster, quando esses dados estão disponíveis no TMDB.
+- Classificação indicativa brasileira precisa ser conferida e selecionada manualmente no formulário, pois as classificações internacionais do TMDB não são equivalentes diretas à ClassInd.
+- Câmera e galeria para escolher ou fotografar pôsteres.
+- Sorteio de filmes com filtros, detalhes e estatísticas da biblioteca do usuário.
+
+## API externa: TMDB — The Movie Database
+
+O aplicativo utiliza a API v3 do TMDB para pesquisar filmes, listar os que estão em alta na semana, consultar detalhes em português (`language=pt-BR`) e importar informações e pôsteres.
+
+- Documentação: https://developer.themoviedb.org/docs
+- Cadastro e token: https://www.themoviedb.org/settings/api
+- O aplicativo espera o **API Read Access Token** do TMDB, enviado no cabeçalho `Authorization: Bearer`. Ele **não** é a **API Key (v3)** (veja a diferença abaixo).
+- O uso não comercial exige atribuição ao TMDB, uso de um logo aprovado e a seguinte mensagem no aplicativo: **“This product uses the TMDB API but is not endorsed or certified by TMDB.”** O crédito está disponível em **Perfil → Sobre e créditos**.
+- Requisitos oficiais: https://developer.themoviedb.org/docs/faq
+
+### Como configurar o token
+
+A página https://www.themoviedb.org/settings/api mostra duas credenciais diferentes:
+
+| Credencial | Aparência | Serve para este app? |
+|---|---|---|
+| API Key (v3) | 32 letras e números | Não: o TMDB responde HTTP 401 |
+| **API Read Access Token** | texto longo que começa com `eyJ` | **Sim** |
+
+O token não deve ser adicionado ao código-fonte nem enviado ao GitHub. Execute o app informando-o por `--dart-define`.
+
+**Windows PowerShell, Linux e macOS:**
+
+```powershell
+flutter run --dart-define="TMDB_ACCESS_TOKEN=COLE_SEU_TOKEN_TMDB"
+```
+
+**Prompt de Comando (CMD):**
+
+```cmd
+flutter run --dart-define=TMDB_ACCESS_TOKEN=COLE_SEU_TOKEN_TMDB
+```
+
+Se o token não for informado, a tela de busca exibirá instruções de configuração. O restante do aplicativo continua disponível.
+
+> **Segurança:** `--dart-define` evita deixar o token escrito no repositório, mas não transforma um token embarcado em um aplicativo mobile em segredo impossível de extrair. Essa abordagem é adequada para demonstração acadêmica. Em um produto publicado, o ideal é intermediar as chamadas por um backend, com controle de acesso e proteção das credenciais.
 
 ## Requisitos
 
-- Flutter SDK compatível com Dart `^3.13.5` (ver `pubspec.yaml`).
-- Android SDK, emulador Android ou aparelho físico com depuração USB habilitada.
+- Flutter 3.47 ou mais recente, com Dart 3.13 ou mais recente. Testado com Flutter 3.47.6.
+- Android SDK e um emulador ou aparelho físico com depuração USB habilitada. Testado no Android 16 (API 36).
 - VS Code com extensões Flutter/Dart ou Android Studio.
-- Conexão com a internet **somente para baixar as dependências** na instalação.
+- Internet para as consultas ao TMDB e para baixar as dependências.
+- API Read Access Token do TMDB para testar a busca online. O restante do app continua funcionando sem ele.
 
-## Como instalar e executar
+## Instalação e execução
 
 ```bash
 git clone https://github.com/Danmingo/projeto_mobile
@@ -36,13 +85,14 @@ cd projeto_mobile
 flutter doctor
 flutter pub get
 flutter devices
-flutter run
 ```
 
-Execute preferencialmente em Android. Para criar um APK de teste:
+Execute com o token conforme a seção **Como configurar o token**. Para executar sem a busca online, basta usar `flutter run`.
+
+Para gerar um APK de depuração:
 
 ```bash
-flutter build apk --debug
+flutter build apk --debug --dart-define="TMDB_ACCESS_TOKEN=SEU_TOKEN"
 ```
 
 Para verificar o código e os testes:
@@ -52,46 +102,60 @@ flutter analyze
 flutter test
 ```
 
-## Como testar o login e cadastro
+## Como testar as funcionalidades
 
-1. Abra o aplicativo e toque em **Cadastre-se**.
-2. Digite nome, e-mail válido e senha de **pelo menos 8 caracteres**; confirme a senha.
-3. Toque em **Cadastrar** e volte à tela de login.
-4. Entre com as credenciais cadastradas. Senha errada e e-mail inexistente devem ser rejeitados.
-5. Em **Perfil**, selecione **Sair da conta** e confirme. O botão voltar não deve reabrir as telas internas.
-6. Feche e abra o app e faça login novamente com a mesma conta; ela permanece no SQLite.
-7. Tente cadastrar o mesmo e-mail de novo; deve aparecer erro de duplicidade.
+### Autenticação
 
-## Estrutura do projeto
+1. Abra o aplicativo e selecione **Cadastre-se**.
+2. Informe nome, e-mail válido e senha com pelo menos 8 caracteres.
+3. Faça login com as credenciais cadastradas.
+4. Teste uma senha incorreta e um e-mail inexistente; o acesso deve ser recusado.
+5. No Perfil, selecione **Sair da conta** e confirme.
 
-- `lib/pages/`: telas e formulários, incluindo `login_page.dart`, `register_page.dart` e `profile_page.dart`.
+### API do TMDB
+
+1. Execute o app com o token configurado.
+2. Entre em **Filmes → Novo filme**.
+3. Selecione **Buscar dados no TMDB**. A tela abre com os filmes em alta na semana.
+4. Pesquise um título e selecione um resultado.
+5. Confira os dados importados, complete a classificação indicativa e salve.
+6. Teste uma busca sem resultados, um token inválido e a ausência de conexão para verificar as mensagens de erro.
+
+### Propriedade dos filmes
+
+1. Cadastre uma conta A e crie um filme.
+2. Faça logout e entre com uma conta B no mesmo aparelho.
+3. A conta B deve visualizar o filme da conta A no catálogo e abrir seus detalhes.
+4. A conta B não deve visualizar opções de edição ou exclusão dos dados do filme. Ela pode marcar o filme como assistido ou adicioná-lo à própria Minha Lista.
+5. Cadastre um filme com a conta B; a conta B deve conseguir editá-lo e excluí-lo.
+6. Volte para a conta A e confirme que o filme dela continua no catálogo.
+
+### Câmera e galeria
+
+1. Abra **Novo filme**.
+2. Escolha **Tirar foto** para usar a câmera ou **Escolher da galeria** para selecionar uma imagem.
+3. Salve o filme e confira se o pôster permanece após fechar e reabrir o aplicativo.
+
+## Estrutura principal
+
+- `lib/pages/`: telas, formulários e navegação.
+- `lib/models/filme.dart`: modelo do filme, incluindo o identificador do criador.
+- `lib/models/filme_api.dart`: modelos dos resultados e detalhes retornados pelo TMDB.
 - `lib/services/auth_service.dart`: cadastro, validação, hash, login, sessão e logout.
-- `lib/services/auth_scope.dart`: disponibiliza o serviço de autenticação às telas.
-- `lib/services/filme_repository_sqlite.dart`: persistência dos filmes.
-- `lib/services/filme_service.dart`: operações sobre biblioteca de filmes.
-- `test/`: testes unitários e de widgets.
+- `lib/services/filme_service.dart`: regras de negócio e validação de propriedade dos filmes.
+- `lib/services/filme_repository_sqlite.dart`: persistência e migração SQLite.
+- `lib/services/api_config.dart`: leitura do token informado por `--dart-define`.
+- `lib/services/tmdb_api_service.dart`: integração HTTP com o TMDB.
+- `lib/pages/buscar_filme_api_page.dart`: interface de busca, filmes em alta e seleção.
+- `test/`: testes unitários, de integração e de widgets.
 
-### Catálogo compartilhado e evolução do projeto
+## Particularidades e limitações conhecidas
 
-O MoviePick utiliza um catálogo de filmes compartilhado entre as contas cadastradas no mesmo dispositivo.
-
-Essa estrutura é uma decisão de projeto: o aplicativo foi pensado para permitir que os usuários consultem filmes disponíveis em um catálogo comum, em vez de manter bibliotecas completamente isoladas.
-
-Nesta etapa acadêmica, usuários autenticados podem cadastrar, consultar, atualizar e excluir filmes (CRUD).
-
-Como evolução futura, está previsto um sistema de permissões com diferentes perfis de acesso, permitindo que usuários comuns consultem os filmes e que administradores ou parceiros autorizados gerenciem o catálogo.
-
-Também está prevista a integração com um catálogo online, possibilitando que distribuidoras e produtoras divulguem seus lançamentos.
-
-Atualmente, o catálogo é compartilhado apenas entre contas locais do mesmo aparelho, sem sincronização entre dispositivos.
-
-## Limitações / pontos pendentes
-
-- A versão **web** usa autenticação e filmes em memória: ao recarregar a página os dados não são preservados. O SQLite está direcionado a Android/iOS.
-- Recuperação de senha ainda não implementada; o botão exibe uma mensagem informativa.
-- A persistência de login não foi implementada propositalmente: é necessário entrar novamente após reiniciar o app.
-- A integração final deve ser verificada no aparelho com `flutter analyze`, `flutter test` e `flutter run`.
-
-## Entrega
-
-O repositório deve estar **público**, com a branch `main` contendo a versão executável. Um único integrante deve enviar o URL no Moodle. É recomendado testar o clone em outro computador antes da apresentação.
+- O SQLite é local ao aparelho. Não existe sincronização entre dispositivos; contas diferentes no mesmo aparelho compartilham o catálogo local.
+- Os filmes de exemplo e os registros antigos sem proprietário associado ficam disponíveis somente para leitura quanto aos dados do filme. Novos filmes recebem o ID da conta que os cadastrou. Cada conta mantém seus próprios status de assistido e Minha Lista. Na migração de uma base da Parte 2 sem proprietário, os status antigos não podem ser atribuídos com segurança a uma conta e começam desmarcados para cada usuário.
+- A versão web usa armazenamento em memória; os dados não permanecem após recarregar a página.
+- A sessão não é persistida: após reiniciar o aplicativo é necessário fazer login novamente.
+- A recuperação de senha ainda não está implementada.
+- A classificação indicativa brasileira deve ser selecionada pelo usuário após importar os dados do TMDB.
+- A busca online depende de conexão e de um token válido. Limites e disponibilidade são definidos pelo TMDB.
+- O token passado por `--dart-define` fica incorporado ao binário do aplicativo; não usar essa estratégia como armazenamento seguro em produção.

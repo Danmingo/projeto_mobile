@@ -39,6 +39,7 @@ class _DetalhesFilmePageState extends State<DetalhesFilmePage> {
     final atual = FilmeScope.of(context).buscarPorId(widget.filme.id);
     if (atual != null) _ultimoVisto = atual;
     final filme = _ultimoVisto;
+    final podeGerenciar = FilmeScope.of(context).pertenceAoUsuario(filme);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -116,6 +117,22 @@ class _DetalhesFilmePageState extends State<DetalhesFilmePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!podeGerenciar)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Row(
+                      children: [
+                        Icon(Icons.lock_outline, size: 18, color: Colors.grey),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Filme compartilhado. Você pode visualizar e alterar seus próprios status; somente quem cadastrou pode editar ou excluir.',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -157,48 +174,54 @@ class _DetalhesFilmePageState extends State<DetalhesFilmePage> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 52,
-                  child: OutlinedButton.icon(
-                    onPressed: atual == null ? null : () => _editar(filme),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar'),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+      bottomNavigationBar: podeGerenciar
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: OutlinedButton.icon(
+                          onPressed: atual == null
+                              ? null
+                              : () => _editar(filme),
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Editar'),
+                          style: OutlinedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SizedBox(
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: atual == null ? null : () => _excluir(filme),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Excluir'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.perigo,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: atual == null
+                              ? null
+                              : () => _excluir(filme),
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Excluir'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.perigo,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            )
+          : null,
     );
   }
 }

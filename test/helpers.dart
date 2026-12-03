@@ -1,9 +1,9 @@
-import 'package:projeto_mobile/services/auth_service.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:projeto_mobile/models/filme.dart';
+import 'package:projeto_mobile/services/auth_service.dart';
 import 'package:projeto_mobile/services/filme_repository.dart';
 import 'package:projeto_mobile/services/filme_scope.dart';
 import 'package:projeto_mobile/services/filme_service.dart';
@@ -64,22 +64,34 @@ class RepositorioControlado implements FilmeRepository {
   var leitura = Completer<List<Filme>>();
 
   @override
-  Future<List<Filme>> listar() => leitura.future;
+  Future<List<Filme>> listar({required int usuarioId}) => leitura.future;
 
   @override
-  Future<Filme> inserir(Filme filme) => throw UnimplementedError();
+  Future<Filme> inserir(Filme filme, {required int usuarioId}) =>
+      throw UnimplementedError();
 
   @override
-  Future<void> atualizar(Filme filme) => throw UnimplementedError();
+  Future<void> atualizar(Filme filme, {required int usuarioId}) =>
+      throw UnimplementedError();
 
   @override
-  Future<void> remover(String id) => throw UnimplementedError();
+  Future<void> atualizarStatus(Filme filme, {required int usuarioId}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> remover(String id, {required int usuarioId}) =>
+      throw UnimplementedError();
 }
 
 /// Sessão de teste criada com credenciais válidas (sem banco do aparelho).
+///
+/// O PBKDF2 faz pausas com `Future.delayed`. No relógio falso do `testWidgets`
+/// elas nunca terminam; por isso o login roda no tempo real, com `runAsync`.
 Future<AuthService> authAutenticadoParaTeste() async {
   final auth = AuthService(memory: true);
-  await auth.cadastrar('Usuário', 'teste@moviepick.local', 'SenhaTeste123');
-  await auth.entrar('teste@moviepick.local', 'SenhaTeste123');
+  await TestWidgetsFlutterBinding.instance.runAsync(() async {
+    await auth.cadastrar('Usuário', 'teste@moviepick.local', 'SenhaTeste123');
+    await auth.entrar('teste@moviepick.local', 'SenhaTeste123');
+  });
   return auth;
 }

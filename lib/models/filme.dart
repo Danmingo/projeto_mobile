@@ -28,6 +28,7 @@ class Filme {
     this.assistido = false,
     this.naMinhaLista = false,
     this.poster,
+    this.usuarioIdCriador,
   });
 
   final String id;
@@ -50,6 +51,10 @@ class Filme {
   /// Bytes da imagem escolhida na galeria (em memória, como o resto da Parte 1).
   final Uint8List? poster;
 
+  /// Identificador da conta que cadastrou o filme. Nulo identifica exemplos
+  /// antigos/do catálogo inicial, que ficam disponíveis apenas para leitura.
+  final int? usuarioIdCriador;
+
   String get duracaoFormatada =>
       '${duracao ~/ 60}h ${(duracao % 60).toString().padLeft(2, '0')}min';
 
@@ -68,6 +73,7 @@ class Filme {
     bool? assistido,
     bool? naMinhaLista,
     Uint8List? poster,
+    int? usuarioIdCriador,
   }) {
     return Filme(
       id: id ?? this.id,
@@ -81,6 +87,7 @@ class Filme {
       assistido: assistido ?? this.assistido,
       naMinhaLista: naMinhaLista ?? this.naMinhaLista,
       poster: poster ?? this.poster,
+      usuarioIdCriador: usuarioIdCriador ?? this.usuarioIdCriador,
     );
   }
 }

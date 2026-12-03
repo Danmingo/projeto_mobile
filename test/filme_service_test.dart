@@ -43,9 +43,25 @@ void main() {
     expect(service.filmes, hasLength(1));
   });
 
-  test('atualizar um filme inexistente falha', () {
-    expect(
-      () => service.atualizar(_rascunho.copyWith(id: 'nao-existe')),
+  test('atualizar grava o status só na conta de quem editou', () async {
+    var usuarioAtualId = 1;
+    final service = FilmeService.emMemoria(
+      usuarioAtualId: () => usuarioAtualId,
+    );
+    final salvo = await service.adicionar(_rascunho);
+
+    await service.atualizar(salvo.copyWith(assistido: true));
+    await service.carregar();
+    expect(service.buscarPorId(salvo.id)!.assistido, isTrue);
+
+    usuarioAtualId = 2;
+    await service.carregar();
+    expect(service.buscarPorId(salvo.id)!.assistido, isFalse);
+  });
+
+  test('atualizar um filme inexistente falha', () async {
+    await expectLater(
+      service.atualizar(_rascunho.copyWith(id: 'nao-existe')),
       throwsArgumentError,
     );
   });
@@ -92,13 +108,41 @@ void main() {
     expect(service.buscarPorId(salvo.id)!.assistido, isTrue);
   });
 
-  test('alternar um filme inexistente falha', () {
-    expect(() => service.alternarMinhaLista('nao-existe'), throwsArgumentError);
+  test('usuário só pode alterar ou excluir filmes próprios', () async {
+    var usuarioAtualId = 1;
+    final service = FilmeService.emMemoria(
+      usuarioAtualId: () => usuarioAtualId,
+    );
+    final salvo = await service.adicionar(_rascunho);
+
+    usuarioAtualId = 2;
+    await service.carregar();
+    expect(service.pertenceAoUsuario(salvo), isFalse);
+    await expectLater(
+      service.atualizar(salvo.copyWith(titulo: 'Tentativa de edição')),
+      throwsStateError,
+    );
+    await expectLater(service.remover(salvo.id), throwsStateError);
+
+    final statusDaContaB = await service.alternarMinhaLista(salvo.id);
+    expect(statusDaContaB.naMinhaLista, isTrue);
+    expect(service.buscarPorId(salvo.id)!.titulo, 'Duna');
+
+    usuarioAtualId = 1;
+    await service.carregar();
+    expect(service.buscarPorId(salvo.id)!.naMinhaLista, isFalse);
+  });
+
+  test('alternar um filme inexistente falha', () async {
+    await expectLater(
+      service.alternarMinhaLista('nao-existe'),
+      throwsArgumentError,
+    );
   });
 
   test('carregar traz os filmes do repositório', () async {
     final repositorio = RepositorioControlado();
-    final service = FilmeService(repositorio);
+    final service = FilmeService(repositorio, usuarioAtualId: () => 1);
 
     final carregando = service.carregar();
     expect(service.carregando, isTrue);
@@ -114,7 +158,7 @@ void main() {
   test('carregar com erro marca falhouAoCarregar', () async {
     final repositorio = RepositorioControlado()
       ..leitura.completeError(Exception('banco corrompido'));
-    final service = FilmeService(repositorio);
+    final service = FilmeService(repositorio, usuarioAtualId: () => 1);
 
     await service.carregar();
 

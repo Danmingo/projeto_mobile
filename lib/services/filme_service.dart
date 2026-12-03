@@ -3,44 +3,90 @@ import 'package:flutter/foundation.dart';
 import '../models/filme.dart';
 import 'filme_repository.dart';
 
-/// Lista de filmes que as telas leem e alteram.
-///
-/// Cada alteração é gravada primeiro no [FilmeRepository]; só depois de
-/// gravada a cópia em memória muda e as telas são avisadas. Assim, se a
-/// gravação falhar, a tela continua mostrando o que está de fato salvo.
+int? _usuarioDeTeste() => 1;
+
+/// Regras de negócio do catálogo e autorização sobre os dados dos filmes.
+/// Os status de assistido/Minha Lista são pessoais e separados por conta.
 class FilmeService extends ChangeNotifier {
-  FilmeService(this._repositorio) : _filmes = [];
+  FilmeService(this._repositorio, {int? Function()? usuarioAtualId})
+    : _filmes = [],
+      _usuarioAtualId = usuarioAtualId ?? _usuarioDeTeste;
 
-  /// Só em memória e já com [iniciais] na lista (testes e versão web).
-  FilmeService.emMemoria([List<Filme> iniciais = const []])
-    : _repositorio = FilmeRepositoryMemoria(iniciais),
-      _filmes = [...iniciais];
+  FilmeService.emMemoria({
+    List<Filme> iniciais = const [],
+    int? Function()? usuarioAtualId,
+    int? usuarioInicialId = 1,
+  }) : _repositorio = FilmeRepositoryMemoria(
+         iniciais: iniciais,
+         usuarioInicialId: usuarioInicialId,
+       ),
+       _filmes = _filmesIniciais(
+         iniciais,
+         usuarioInicialId,
+         (usuarioAtualId ?? _usuarioDeTeste)(),
+       ),
+       _usuarioAtualId = usuarioAtualId ?? _usuarioDeTeste;
 
-  factory FilmeService.comExemplos() => FilmeService.emMemoria(filmesDeExemplo);
+  factory FilmeService.comExemplos({
+    int? Function()? usuarioAtualId,
+    int? usuarioInicialId = 1,
+  }) => FilmeService.emMemoria(
+    iniciais: filmesDeExemplo,
+    usuarioAtualId: usuarioAtualId,
+    usuarioInicialId: usuarioInicialId,
+  );
 
   final FilmeRepository _repositorio;
   final List<Filme> _filmes;
+  final int? Function() _usuarioAtualId;
 
   bool _carregando = false;
+  int? _usuarioCarregadoId;
+  Future<void>? _carregamentoAtual;
   Object? _erroAoCarregar;
 
   bool get carregando => _carregando;
   bool get falhouAoCarregar => _erroAoCarregar != null;
 
-  /// Lê os filmes guardados no repositório (ao abrir o app).
-  ///
-  /// Enquanto lê, [carregando] fica `true`; se der erro, [falhouAoCarregar]
-  /// fica `true` e as telas podem oferecer para tentar de novo.
+  int _usuarioParaConsulta() => _usuarioAtualId() ?? 0;
+
+  int _exigirUsuarioAtual() {
+    final id = _usuarioAtualId();
+    if (id == null) throw StateError('É necessário entrar em uma conta.');
+    return id;
+  }
+
+  bool pertenceAoUsuario(Filme filme) {
+    final id = _usuarioAtualId();
+    return id != null && filme.usuarioIdCriador == id;
+  }
+
+  /// Carrega o catálogo com os status pessoais da conta autenticada.
+  /// Antes do login, usa o identificador 0, que não possui status pessoais.
   Future<void> carregar() async {
-    if (_carregando) return;
+    final usuarioId = _usuarioParaConsulta();
+    if (_carregando) {
+      final carregamentoAtual = _carregamentoAtual;
+      if (carregamentoAtual != null) await carregamentoAtual;
+      if (_usuarioCarregadoId != usuarioId) await carregar();
+      return;
+    }
+
     _carregando = true;
     _erroAoCarregar = null;
+    final carregamento = _carregarPara(usuarioId);
+    _carregamentoAtual = carregamento;
     notifyListeners();
+    await carregamento;
+  }
+
+  Future<void> _carregarPara(int usuarioId) async {
     try {
-      final lidos = await _repositorio.listar();
+      final lidos = await _repositorio.listar(usuarioId: usuarioId);
       _filmes
         ..clear()
         ..addAll(lidos);
+      _usuarioCarregadoId = usuarioId;
     } catch (erro) {
       debugPrint('Erro ao carregar os filmes: $erro');
       _erroAoCarregar = erro;
@@ -50,7 +96,6 @@ class FilmeService extends ChangeNotifier {
     }
   }
 
-  /// Filmes na ordem em que foram cadastrados.
   List<Filme> get filmes => List.unmodifiable(_filmes);
 
   Filme? buscarPorId(String id) {
@@ -60,43 +105,82 @@ class FilmeService extends ChangeNotifier {
     return null;
   }
 
-  /// Cadastra o filme com um id novo e devolve o filme salvo.
   Future<Filme> adicionar(Filme filme) async {
-    final novo = await _repositorio.inserir(filme);
+    final usuarioId = _exigirUsuarioAtual();
+    final novo = await _repositorio.inserir(filme, usuarioId: usuarioId);
     _filmes.add(novo);
     notifyListeners();
     return novo;
   }
 
+  /// Altera os dados compartilhados do filme e o status pessoal de quem edita
+  /// (o formulário tem os dois). Os status das outras contas não mudam.
   Future<void> atualizar(Filme filme) async {
-    await _repositorio.atualizar(filme);
+    final usuarioId = _exigirUsuarioAtual();
+    final atual = buscarPorId(filme.id);
+    if (atual == null) throw ArgumentError('Filme ${filme.id} não encontrado');
+    if (!pertenceAoUsuario(atual)) {
+      throw StateError('Você só pode editar filmes cadastrados por você.');
+    }
+
+    final atualizado = filme.copyWith(usuarioIdCriador: usuarioId);
+    await _repositorio.atualizar(atualizado, usuarioId: usuarioId);
+    await _repositorio.atualizarStatus(atualizado, usuarioId: usuarioId);
     final indice = _filmes.indexWhere((f) => f.id == filme.id);
-    if (indice != -1) _filmes[indice] = filme;
+    if (indice != -1) _filmes[indice] = atualizado;
     notifyListeners();
   }
 
   Future<void> remover(String id) async {
-    await _repositorio.remover(id);
+    final usuarioId = _exigirUsuarioAtual();
+    final atual = buscarPorId(id);
+    if (atual == null) throw ArgumentError('Filme $id não encontrado');
+    if (!pertenceAoUsuario(atual)) {
+      throw StateError('Você só pode excluir filmes cadastrados por você.');
+    }
+    await _repositorio.remover(id, usuarioId: usuarioId);
     _filmes.removeWhere((f) => f.id == id);
     notifyListeners();
   }
 
-  /// Coloca ou tira o filme da Minha Lista e devolve o filme atualizado.
+  /// Altera somente o status pessoal da conta atual. Isso não edita o filme
+  /// cadastrado por outro usuário.
   Future<Filme> alternarMinhaLista(String id) =>
-      _alterar(id, (f) => f.copyWith(naMinhaLista: !f.naMinhaLista));
+      _alterarStatus(id, (f) => f.copyWith(naMinhaLista: !f.naMinhaLista));
 
-  /// Marca o filme como assistido ou não assistido e devolve o atualizado.
   Future<Filme> alternarAssistido(String id) =>
-      _alterar(id, (f) => f.copyWith(assistido: !f.assistido));
+      _alterarStatus(id, (f) => f.copyWith(assistido: !f.assistido));
 
-  Future<Filme> _alterar(String id, Filme Function(Filme) mudanca) async {
+  Future<Filme> _alterarStatus(String id, Filme Function(Filme) mudanca) async {
+    final usuarioId = _exigirUsuarioAtual();
     final atual = buscarPorId(id);
     if (atual == null) throw ArgumentError('Filme $id não encontrado');
     final novo = mudanca(atual);
-    await atualizar(novo);
+    await _repositorio.atualizarStatus(novo, usuarioId: usuarioId);
+    final indice = _filmes.indexWhere((f) => f.id == id);
+    if (indice != -1) _filmes[indice] = novo;
+    notifyListeners();
     return novo;
   }
 }
+
+List<Filme> _filmesIniciais(
+  List<Filme> iniciais,
+  int? usuarioInicialId,
+  int? usuarioAtualId,
+) => [
+  for (final filme in iniciais)
+    filme.copyWith(
+      usuarioIdCriador: filme.usuarioIdCriador ?? usuarioInicialId,
+      assistido: usuarioInicialId != null && usuarioAtualId == usuarioInicialId
+          ? filme.assistido
+          : false,
+      naMinhaLista:
+          usuarioInicialId != null && usuarioAtualId == usuarioInicialId
+          ? filme.naMinhaLista
+          : false,
+    ),
+];
 
 const filmesDeExemplo = [
   Filme(

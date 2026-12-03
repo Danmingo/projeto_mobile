@@ -167,11 +167,57 @@ void main() {
     expect(find.text('"Shrek" marcado como assistido.'), findsOneWidget);
   });
 
+  testWidgets('filme de outro usuário aparece somente para leitura', (
+    tester,
+  ) async {
+    final filmeDeOutroUsuario = filmesDeExemplo.first.copyWith(
+      usuarioIdCriador: 2,
+    );
+    service = FilmeService.emMemoria(
+      iniciais: [filmeDeOutroUsuario],
+      usuarioAtualId: () => 1,
+      usuarioInicialId: null,
+    );
+    await abrirLista(tester);
+
+    expect(find.text('Interestelar'), findsOneWidget);
+    expect(find.byTooltip('Opções'), findsOneWidget);
+    expect(
+      find.byTooltip(
+        'Filme compartilhado: edição e exclusão restritas ao criador',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Opções'));
+    await tester.pumpAndSettle();
+    expect(find.text('Adicionar à Minha Lista'), findsOneWidget);
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Excluir'), findsNothing);
+    await tester.tap(find.text('Adicionar à Minha Lista'));
+    await tester.pumpAndSettle();
+    expect(service.buscarPorId(filmeDeOutroUsuario.id)!.naMinhaLista, isTrue);
+
+    await tester.tap(find.text('Interestelar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('somente quem cadastrou pode editar ou excluir'),
+      findsOneWidget,
+    );
+    expect(find.text('Editar'), findsNothing);
+    expect(find.text('Excluir'), findsNothing);
+    expect(find.byTooltip('Remover da Minha Lista'), findsOneWidget);
+  });
+
   group('quando o banco não consegue gravar', () {
     // O RepositorioControlado lê normalmente, mas falha em toda gravação.
     setUp(() async {
       service = FilmeService(
-        RepositorioControlado()..leitura.complete(filmesDeExemplo),
+        RepositorioControlado()
+          ..leitura.complete([
+            for (final filme in filmesDeExemplo)
+              filme.copyWith(usuarioIdCriador: 1),
+          ]),
       );
       await service.carregar();
     });
